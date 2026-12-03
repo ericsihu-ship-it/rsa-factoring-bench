@@ -1,209 +1,86 @@
-# algorithm-env
+# 같은 아이디어, 다른 속도: 제곱 합동으로 RSA 모듈러스를 인수분해하는 세 가지 방법
 
-2026-2 **고급알고리즘**(SIT2001-01)의 **실습 환경 template**입니다.
-컴파일러와 Python이 들어 있는 컨테이너, `src`/`tests` 뼈대, 그리고 그것이
-실제로 도는지 보여 주는 정렬 예제 하나가 들어 있습니다.
+고급알고리즘(2026-2) 개인프로젝트 「무엇이든 비교하기」.
+RSA 공개키 N = p·q를 인수분해하는 세 방식을 **같은 언어(Python 3, 표준 모듈만) · 같은 환경 · 같은 공통 코드**로 구현해 비교한다.
 
-- 강의 자료: [lec-algorithm.github.io/lecture](https://lec-algorithm.github.io/lecture/)
-- 강의 예제 코드: [lec-algorithm/algorithm-code](https://github.com/lec-algorithm/algorithm-code)
-- 시각화 자료: [lec-algorithm/algorithm-viz](https://github.com/lec-algorithm/algorithm-viz)
+| 방식 | 시험하는 값 | 값의 크기 | 매끄러운지 확인하는 법 | 이론 비용 |
+|---|---|---|---|---|
+| 딕슨 무작위 제곱법 (Dixon, 1981) | 무작위 x의 x² mod N | 약 N | 시험 나눗셈 | L(N)^(2√2) |
+| 연분수법 CFRAC (Morrison–Brillhart, 1975) | √(kN) 연분수의 Q_i | 2√(kN) 미만 | 시험 나눗셈 | L(N)^(√2) |
+| 이차 체 QS (Pomerance, 1981) | Q(x) = (⌊√(kN)⌋ + x)² − kN | 약 2|x|√N | 체(sieve) + 후보만 시험 나눗셈 | L(N)^1 |
 
-## 언제 쓰나
+L(N) = exp(√(ln N · ln ln N)). 세 방식 모두 X² ≡ Y² (mod N)을 만들어 gcd(X − Y, N)으로 인수를 꺼낸다.
+인자 기저 · 시험 나눗셈 · GF(2) 소거 · gcd 단계는 **같은 코드**(`factoring/common.py`)를 쓰고, 관계를 모으는 부분만 다르다.
 
-이 저장소는 **새 저장소의 출발점**입니다. 상단의 **Use this template**을 눌러
-자기 계정에 사본을 만들고 거기서 작업하세요.
+## 실행 방법
 
-- **과제**를 낼 때
-- **개인프로젝트**를 시작할 때 (수업계획서상 GitHub 저장소 제출이 필수입니다)
-- 알고리즘 코드를 돌려 볼 환경이 필요할 때
+GitHub Codespace(이 저장소의 `algorithm-env` 컨테이너) 또는 Python 3.10 이상이 있는 어디서든 그대로 실행된다. 설치할 패키지는 없다.
 
-수업에서 다루는 예제 코드는 여기가 아니라 `algorithm-code`에 있습니다.
-그쪽은 매주 새 주제가 추가되므로, 복사하지 말고 저장소에서 바로 Codespace를
-만들거나 클론해서 `git pull`로 받으세요.
+```bash
+python3 --version                 # 3.10 이상 (Codespace: 3.13)
 
-## 준비물
+# 1) 테스트 (1초 이내)
+python3 -m unittest -v
 
-**GitHub 계정 하나면 됩니다.** 로컬에서 돌리려면 Git과 Docker가 필요합니다.
-컴파일러와 Python은 컨테이너 이미지 안에 들어 있어 따로 설치하지 않습니다.
+# 2) 숫자 하나 인수분해해 보기 (실행 화면 예시)
+python3 -m factoring 1649                        # 중간 슬라이드의 예: 1649 = 17 × 97
+python3 -m factoring --bits 48                   # 48비트 반소수를 만들어 세 방식으로 인수분해 (몇 초)
+python3 -m factoring --bits 128 --method qs      # 방식 하나만 (딕슨은 64비트에서 1분 이상 걸린다)
 
-## 시작하기 (권장): Codespaces
-
-1. 이 저장소 상단의 **Use this template** → **Create a new repository**
-2. 저장소 이름을 정합니다 (예: `algorithms-hw1`, `my-algorithm-project`)
-3. 만들어진 **내 저장소**에서 **Code** → **Codespaces** 탭
-4. **Create codespace on main**
-
-잠시 기다리면 브라우저에 VS Code가 뜹니다. **그 터미널이 곧 컨테이너 안**이므로
-바로 아래 [돌려보기](#돌려보기)로 넘어가면 됩니다.
-
-## 로컬에서 하기
-
-위와 같이 **내 저장소를 먼저 만든 뒤** 그것을 클론합니다.
-
-```sh
-git clone https://github.com/<본인 계정>/<내 저장소>.git
-cd <내 저장소>
-docker compose up -d
-docker compose exec lab bash
+# 3) 빠른 실험 (약 1분): 딕슨은 48비트까지, 연분수법 · 이차 체는 96비트까지, 반복 1회
+python3 scripts/run_main.py --methods dixon --max-bits 48 --repeats 1 --out results/quick.csv
+python3 scripts/run_main.py --methods cfrac,qs --max-bits 96 --repeats 1 --out results/quick.csv
+python3 scripts/analyze.py --main results/quick.csv --outdir results/quick --figdir figures/quick --min-fit-bits 32
 ```
 
-처음 한 번은 이미지를 받느라 몇 분 걸립니다. 이후에는 몇 초면 뜹니다.
-**이후 모든 `docker compose` 명령은 이 폴더에서 칩니다.**
+### 보고서의 전체 실험 다시 돌리기 (수 시간)
 
-VS Code를 쓴다면 Dev Containers 확장의 **Reopen in Container**를 골라도
-됩니다. Codespaces와 같은 설정을 씁니다.
-
-## 돌려보기
-
-컨테이너 안에서 `make` 한 단어면 됩니다.
-
-- 실행
-
-```sh
-make run
+```bash
+python3 scripts/make_inputs.py     # data/inputs.csv 다시 만들기 (시드 2026 고정, 이미 저장소에 있음)
+python3 scripts/run_bound.py       # B 실험 → results/bound.csv
+python3 scripts/run_main.py        # 주 실험 → results/main.csv (중간에 멈춰도 다시 실행하면 이어서 돈다)
+python3 scripts/analyze.py         # 요약 표 results/summary.md, 그래프 figures/*.svg
 ```
 
-- 결과
+방식 하나씩 따로 돌리려면 `--methods qs`처럼 지정하고 `--out`을 달리 준 뒤 CSV를 합치면 된다.
 
-```console
-sorted: 1 2 3 4 5 6 7 8 9 10
-sorted: 1 2 3 4 5 6 7 8 9 10
-```
+## 실험 설계
 
-C와 Python 두 구현이 같은 결과를 냅니다.
-
-## 테스트
-
-- 실행
-
-```sh
-make test
-```
-
-- 결과
-
-```console
-ok    섞인 배열
-ok    이미 정렬된 배열
-ok    역순 배열
-ok    중복이 있는 배열
-ok    원소 하나
-ok    빈 배열
-
-6 checks, 0 failures
-...
-Ran 7 tests in 0.001s
-
-OK
-```
-
-테스트가 하나라도 실패하면 `make`가 0이 아닌 코드로 끝납니다. 과제를 내기
-전에 이 명령이 통과하는지 확인하세요.
-
-| 명령 | 하는 일 |
-| --- | --- |
-| `make run` | 예제 실행 (C · Python) |
-| `make test` | 유닛 테스트 (C · Python) |
-| `make run-c` · `make run-py` | 한쪽만 실행 |
-| `make test-c` · `make test-py` | 한쪽만 테스트 |
-| `make debug` | 디버그 심볼을 넣어 빌드 |
-| `make clean` | 빌드 산출물 정리 |
-
-## VS Code에서 실행·디버그
-
-Codespaces나 Dev Containers로 열었다면 편집기에서 바로 됩니다.
-
-| 하고 싶은 것 | 방법 |
-| --- | --- |
-| 파일 하나 실행 | 편집기 오른쪽 위 **▶ 버튼** (Code Runner) |
-| 전체 실행 | `Cmd/Ctrl + Shift + B` (기본 빌드 작업이 `make run`) |
-| 테스트 | 명령 팔레트 → **Tasks: Run Test Task** |
-| C 디버그 | `F5` → **C 디버그 (현재 파일)** |
-| Python 디버그 | `F5` → **Python 디버그 (현재 파일)** |
-
-`F5`를 누르면 빌드가 먼저 돌아 심볼이 있는 바이너리를 만들고 디버거가
-붙습니다. 중단점을 걸고 변수를 들여다볼 수 있습니다.
-
-### 파일 하나만 실행·디버그하기
-
-**C 디버그 (현재 파일)**은 열려 있는 `.c` 파일을 그대로 디버깅합니다. 폴더가
-늘어나도 구성을 새로 만들 필요가 없습니다.
-
-같은 폴더의 `.c`를 함께 링크하므로, 구현이 옆 파일에 있어도 됩니다. 대신
-**한 폴더에 `main`은 하나만** 두세요.
-
-터미널에서 직접 부를 수도 있습니다.
-
-```sh
-make src/main.debug.out && ./src/main.debug.out
-```
-
-### ▶ 버튼에 대해
-
-편집기 오른쪽 위의 ▶ 버튼은 **Code Runner** 확장이 제공합니다. C든 Python이든
-열려 있는 파일을 그대로 실행합니다.
-
-두 확장이 각각 ▶ 버튼을 내놓으면 헷갈리므로, C/C++ 확장 쪽은 꺼 두었습니다
-(`C_Cpp.debugShortcut`). 그쪽 버튼은 **파일 하나만** 컴파일해서 이런 오류를
-냅니다.
-
-```console
-undefined reference to `bubbleSort'
-collect2: error: ld returned 1 exit status
-```
-
-Code Runner도 기본 설정 그대로면 같은 문제가 나고, Python은 이미지에 없는
-`python`을 찾습니다. 그래서 `.vscode/settings.json`에서 두 가지를 고쳐
-두었습니다.
-
-- C는 `Makefile`의 `%.out` 규칙을 거쳐 **같은 폴더의 `.c`를 함께** 빌드합니다
-- Python은 `python3`로 실행합니다
-- 출력 패널이 아니라 **터미널**에서 돌립니다. 그래야 `scanf`나 `input()`이 멈추지 않습니다
+- **입력** `data/inputs.csv`: 32비트부터 16비트 간격, 크기마다 균형 반소수 N = p·q 5개 (p, q는 같은 비트 수, 밀러–라빈 판정, 시드 2026)
+- **반복**: N마다 3회(딕슨은 실행마다 무작위 시드가 다름). N마다 3회 중앙값을 내고, 크기마다 N 5개의 중앙값 · 최솟값 · 최댓값
+- **제한 시간**: 한 번 실행이 600초를 넘으면 그 방식은 그 크기의 나머지와 더 큰 크기를 생략
+- **공정성**: 인자 기저 · 행렬 · gcd는 같은 코드. 필요한 관계 수는 모두 「인자 기저 크기 + 10」. 인자 기저 한계는 B = 배율 × L(N)^(1/2)로 같은 꼴이고, 배율은 B 실험에서 방식마다 가장 빨랐던 값(딕슨 8, 연분수법 0.5, 이차 체 2. 시간이 많이 드는 큰 크기의 최적값 기준)
+- **승수**: 연분수법과 이차 체는 같은 크누스–슈뢰펠 함수로 고른 승수 k로 kN을 다룬다(딕슨에는 의미가 없어 쓰지 않음)
+- **정답 확인**: 모든 결과를 N % 인수 == 0으로 검산(`status=ok`)
+- **기준**: ① 시간(관계 모으기 / 행렬 단계별) ② 성공률 = 관계 수 ÷ 후보 수 ③ 후보 값의 평균 비트 수와 딕먼 ρ 예측 ④ ln(시간)을 √(ln N · ln ln N)에 대해 그린 기울기 c
 
 ## 저장소 구조
 
-```plaintext
-algorithm-env/
-├── .devcontainer/devcontainer.json  # Codespaces · Dev Containers 설정
-├── compose.yml                      # 실습 컨테이너 (서비스 이름: lab)
-├── Dockerfile                       # gcc · gdb · make · python3 · git
-├── .vscode/                         # 빌드·디버그 설정 (F5, Cmd+Shift+B)
-├── Makefile                         # run · test · debug · clean
-├── src/
-│   ├── sort.h · sort.c              # C 구현
-│   ├── main.c                       # C 실행 예제
-│   ├── sort.py                      # Python 구현
-│   └── main.py                      # Python 실행 예제
-└── tests/
-    ├── test_sort.c                  # C 유닛 테스트 (표준 C만 사용)
-    └── test_sort.py                 # Python 유닛 테스트 (unittest)
+```
+factoring/
+  common.py      공통 뼈대: 밀러–라빈, 반소수 생성, 인자 기저, 시험 나눗셈, GF(2) 소거, gcd, 승수 선택
+  dixon.py       딕슨 무작위 제곱법
+  cfrac.py       연분수법
+  qs.py          이차 체 (토넬리–섕크스 포함)
+  __main__.py    명령줄 실행 (python3 -m factoring)
+tests/           유닛 테스트 (python3 -m unittest)
+scripts/
+  make_inputs.py 입력 생성
+  run_main.py    주 실험
+  run_bound.py   B 실험
+  analyze.py     요약 표 · 기울기 추정 · 딕먼 ρ · 그래프
+  svgplot.py     표준 모듈만 쓰는 SVG 그래프
+data/inputs.csv  실험 입력 (N, p, q)
+results/         실험 원자료(CSV)와 요약(summary.md)
+figures/         그래프(SVG)
 ```
 
-## 규약
+## 직접 작성한 코드와 참고한 자료
 
-- **실행 파일은 `*.out`으로 만듭니다.** `.gitignore`가 `*.out`만 걸러내므로,
-  컨테이너에서 컴파일한 Linux 바이너리가 커밋에 섞이지 않습니다.
-- **외부 라이브러리를 쓰지 않습니다.** C는 표준 라이브러리만, Python은 표준
-  모듈만 씁니다. C 테스트도 프레임워크 없이 `assert` 수준으로 직접 씁니다.
-- **C와 Python은 같은 알고리즘을 같은 이름의 함수로 구현합니다.** 언어 차이가
-  알고리즘 차이로 보이지 않게 합니다.
-- 파일명은 각 언어의 관례를 따릅니다. C는 camelCase(`bubbleSort`), Python은
-  snake_case(`bubble_sort`)입니다.
+외부 라이브러리는 쓰지 않았다(표준 모듈 `math`, `random`, `csv`, `time` 등만 사용). 다른 저장소의 코드를 옮겨 오지 않았고, 아래 자료의 설명을 보고 작성했다.
 
-## 자기 코드로 바꾸기
-
-`src`의 버블 정렬은 환경이 도는지 보여 주는 예제일 뿐입니다. 지우고 자기
-코드를 넣으세요. `tests`도 마찬가지입니다. 뼈대(`Makefile`, `src`, `tests`,
-컨테이너 설정)만 남기면 됩니다.
-
-## 변경 기록
-
-버전과 변경 내역은 [CHANGELOG.md](CHANGELOG.md)에 있습니다.
-
-## 정리
-
-```sh
-docker compose down
-```
-
-컨테이너를 지워도 코드는 그대로 남습니다.
+- 연분수 전개 점화식: H. Riesel, *Prime Numbers and Computer Methods for Factorization*, 2nd ed., Ch. 4
+- 이차 체 구조, 토넬리–섕크스: R. Crandall, C. Pomerance, *Prime Numbers: A Computational Perspective*, 2nd ed., §6.1, §2.3
+- 크누스–슈뢰펠 승수 함수: R. D. Silverman, "The Multiple Polynomial Quadratic Sieve", *Math. Comp.* 48 (1987)
+- 이론 비용: C. Pomerance, "A Tale of Two Sieves", *Notices of the AMS* 43(12), 1996
+- AI(Claude) 사용 내역은 보고서 8장에 적었다.
