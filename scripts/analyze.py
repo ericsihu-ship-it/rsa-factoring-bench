@@ -67,7 +67,7 @@ def main() -> None:
     ap.add_argument("--bound", default="results/bound*.csv")
     ap.add_argument("--outdir", default="results")
     ap.add_argument("--figdir", default="figures")
-    ap.add_argument("--min-fit-bits", type=int, default=64, help="기울기 추정에 쓸 최소 비트 수(작은 n은 고정 비용이 커서 뺀다)")
+    ap.add_argument("--min-fit-bits", type=int, default=48, help="기울기 추정에 쓸 최소 비트 수(작은 n은 고정 비용이 커서 뺀다)")
     a = ap.parse_args()
     out, fig = Path(a.outdir), Path(a.figdir)
     out.mkdir(exist_ok=True)
@@ -116,7 +116,8 @@ def main() -> None:
                 "linalg_share": st.median(x["t_linalg"] / x["t"] for x in d if x["t"] > 0),
                 "B": int(B), "fb_size": int(st.median(x["fb"] for x in d)),
                 "candidates": int(cand), "trial_divided": int(st.median(x["td"] for x in d)),
-                "relations": int(rel), "rate": rel / cand, "avg_cand_bits": cbits,
+                "relations": int(rel), "rate": rel / cand,
+                "us_per_cand": st.median(x["t_collect"] / x["cand"] * 1e6 for x in d), "avg_cand_bits": cbits,
                 "u": u, "rho": dickman_rho(u),
             })
     with open(out / "summary.csv", "w", newline="") as f:
@@ -126,17 +127,17 @@ def main() -> None:
             w.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in s.items()})
 
     md.append("## 1. 비트 수별 요약 (N마다 3회 중앙값 → N 5개의 중앙값, [최솟값, 최댓값])\n")
-    md.append("| 방식 | 비트 | N 수 | 시간(초) | [최소, 최대] | 행렬 비중 | B | 인자 기저 | 후보 수 | 관계 수 | 성공률 | 후보 평균 비트 | ρ(u) 예측 |")
-    md.append("|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    md.append("| 방식 | 비트 | N 수 | 시간(초) | [최소, 최대] | 행렬 비중 | B | 인자 기저 | 후보 수 | 관계 수 | 성공률 | 후보 평균 비트 | ρ(u) 예측 | 후보당 μs |")
+    md.append("|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     for s in summary:
         md.append(f"| {LABEL[s['method']]} | {s['bits']} | {s['N_count']}{'' if s['complete'] else '*'} | "
                   f"{s['t_median']:.4g} | [{s['t_min']:.3g}, {s['t_max']:.3g}] | {s['linalg_share']*100:.1f}% | "
                   f"{s['B']} | {s['fb_size']} | {s['candidates']:,} | {s['relations']} | {s['rate']:.2e} | "
-                  f"{s['avg_cand_bits']:.1f} | {s['rho']:.2e} |")
+                  f"{s['avg_cand_bits']:.1f} | {s['rho']:.2e} | {s['us_per_cand']:.3g} |")
     md.append("\n\\* 제한 시간을 넘은 N이 있어 일부만 집계한 크기\n")
 
     # 제한 시간 안 최대 비트
-    md.append("## 2. 제한 시간(600초) 안에 N 5개를 모두 푼 최대 비트 수\n")
+    md.append("## 2. 제한 시간 안에 N 5개를 모두 푼 최대 비트 수 (제한은 관계 모으기 단계에 600초. 행렬 단계까지 합친 전체 시간은 600초를 조금 넘을 수 있다)\n")
     md.append("| 방식 | 최대 비트 | 자릿수 |")
     md.append("|---|---:|---:|")
     for m in ORDER:
@@ -195,6 +196,8 @@ def main() -> None:
                "N의 비트 수", "후보 값의 평균 비트 수",
                extra_lines=[{"name": "N/2 (√N 크기)", "style": 3,
                              "points": [(b, b / 2) for b in sorted({s['bits'] for s in summary})]}])
+    line_chart(fig / "per_cand.svg", ser("us_per_cand"), "후보 하나를 확인하는 데 드는 시간",
+               "N의 비트 수", "관계 모으기 시간 ÷ 후보 수 (μs, 로그 축)", logy=True)
     line_chart(fig / "linalg_share.svg", ser("linalg_share", f=lambda s: {**s, "linalg_share": s["linalg_share"] * 100}),
                "전체 시간 중 행렬 단계 비중", "N의 비트 수", "행렬 + gcd 시간 비중(%)")
     sfit = []
@@ -202,7 +205,7 @@ def main() -> None:
     for i, m in enumerate(ORDER):
         pts = [(lx(x["n"]), math.log(x["t"])) for (mm, b), d in per_n.items() if mm == m for x in d]
         if pts:
-            sfit.append({"name": LABEL[m], "points": sorted(pts), "style": i})
+            sfit.append({"name": LABEL[m], "points": sorted(pts), "style": i, "line": False})
         if m in fits:
             a0, c, r2, x0, x1 = fits[m]
             extra.append({"name": f"{LABEL[m]} 직선 c={c:.2f}", "style": i,
@@ -221,7 +224,7 @@ def main() -> None:
         scales = sorted({float(r["scale"]) for r in brows})
         md.append("| 방식 | 비트 | " + " | ".join(f"×{s:g}" for s in scales) + " |")
         md.append("|---|---:|" + "---:|" * len(scales))
-        bser = []
+        bser = defaultdict(list)
         for (m, b), g in sorted(groups.items(), key=lambda kv: (ORDER.index(kv[0][0]), kv[0][1])):
             meds = {s: st.median(g[s]) for s in scales if s in g}
             best = min(meds, key=meds.get)
@@ -237,9 +240,10 @@ def main() -> None:
             md.append(f"| {LABEL[m]} | {b} | " + " | ".join(cells) + " |")
             pts = [(math.log2(s), v) for s, v in sorted(meds.items()) if not math.isinf(v)]
             if pts:
-                bser.append({"name": f"{LABEL[m]} {b}비트", "points": pts, "style": ORDER.index(m)})
-        line_chart(fig / "bound.svg", bser, "인자 기저 한계 B에 따른 시간",
-                   "log2(배율)   (B = 배율 × L(N)^(1/2))", "시간(초, 로그 축)", logy=True, width=820)
+                bser[m].append({"name": f"{b}비트", "points": pts, "style": len(bser[m])})
+        for m, sr in bser.items():
+            line_chart(fig / f"bound_{m}.svg", sr, f"인자 기저 한계 B에 따른 시간: {LABEL[m]}",
+                       "log2(배율)   (B = 배율 × L(N)^(1/2))", "시간(초, 로그 축)", logy=True, width=560)
 
     (out / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))

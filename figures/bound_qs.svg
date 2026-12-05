@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="484" viewBox="0 0 560 484" font-family="Pretendard, 'Noto Sans KR', sans-serif" font-size="12">
+<rect width="560" height="484" fill="#ffffff"/>
+<text x="78" y="26" font-size="15" font-weight="600" fill="#191919">인자 기저 한계 B에 따른 시간: 이차 체</text>
+<line x1="78" x2="450" y1="378.0" y2="378.0" stroke="#e5e5e5"/>
+<text x="70" y="382.0" text-anchor="end" fill="#666666">0.001</text>
+<line x1="78" x2="450" y1="312.0" y2="312.0" stroke="#e5e5e5"/>
+<text x="70" y="316.0" text-anchor="end" fill="#666666">0.01</text>
+<line x1="78" x2="450" y1="246.0" y2="246.0" stroke="#e5e5e5"/>
+<text x="70" y="250.0" text-anchor="end" fill="#666666">0.1</text>
+<line x1="78" x2="450" y1="180.0" y2="180.0" stroke="#e5e5e5"/>
+<text x="70" y="184.0" text-anchor="end" fill="#666666">1</text>
+<line x1="78" x2="450" y1="114.0" y2="114.0" stroke="#e5e5e5"/>
+<text x="70" y="118.0" text-anchor="end" fill="#666666">10</text>
+<line x1="78" x2="450" y1="48.0" y2="48.0" stroke="#e5e5e5"/>
+<text x="70" y="52.0" text-anchor="end" fill="#666666">100</text>
+<line x1="78.0" x2="78.0" y1="378" y2="382" stroke="#666666"/>
+<text x="78.0" y="396" text-anchor="middle" fill="#666666">-2</text>
+<line x1="171.0" x2="171.0" y1="378" y2="382" stroke="#666666"/>
+<text x="171.0" y="396" text-anchor="middle" fill="#666666">0</text>
+<line x1="264.0" x2="264.0" y1="378" y2="382" stroke="#666666"/>
+<text x="264.0" y="396" text-anchor="middle" fill="#666666">2</text>
+<line x1="357.0" x2="357.0" y1="378" y2="382" stroke="#666666"/>
+<text x="357.0" y="396" text-anchor="middle" fill="#666666">4</text>
+<line x1="450.0" x2="450.0" y1="378" y2="382" stroke="#666666"/>
+<text x="450.0" y="396" text-anchor="middle" fill="#666666">6</text>
+<line x1="78" x2="450" y1="378" y2="378" stroke="#666666"/>
+<text x="264.0" y="418" text-anchor="middle" fill="#191919">log2(배율)   (B = 배율 × L(N)^(1/2))</text>
+<text transform="translate(18,213.0) rotate(-90)" text-anchor="middle" fill="#191919">시간(초, 로그 축)</text>
+<polyline points="124.5,200.0 171.0,330.0 217.5,355.8 264.0,357.0 310.5,335.6 357.0,298.4 403.5,260.7" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="124.5" cy="200.0" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<circle cx="171.0" cy="330.0" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<circle cx="217.5" cy="355.8" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<circle cx="264.0" cy="357.0" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<circle cx="310.5" cy="335.6" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<circle cx="357.0" cy="298.4" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<circle cx="403.5" cy="260.7" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<polyline points="124.5,183.3 171.0,239.3 217.5,270.0 264.0,268.0 310.5,245.6 357.0,212.4 403.5,177.5" fill="none" stroke="#f47230" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="120.0" y="178.8" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="166.5" y="234.8" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="213.0" y="265.5" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="259.5" y="263.5" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="306.0" y="241.1" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="352.5" y="207.9" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="399.0" y="173.0" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<polyline points="78.0,62.7 124.5,129.9 171.0,166.6 217.5,179.6 264.0,172.2 310.5,140.3 357.0,104.8 403.5,61.0" fill="none" stroke="#00b894" stroke-width="2" stroke-dasharray="2 3"/>
+<polygon points="78.0,57.2 72.5,67.2 83.5,67.2" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<polygon points="124.5,124.4 119.0,134.4 130.0,134.4" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<polygon points="171.0,161.1 165.5,171.1 176.5,171.1" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<polygon points="217.5,174.1 212.0,184.1 223.0,184.1" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<polygon points="264.0,166.7 258.5,176.7 269.5,176.7" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<polygon points="310.5,134.8 305.0,144.8 316.0,144.8" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<polygon points="357.0,99.3 351.5,109.3 362.5,109.3" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<polygon points="403.5,55.5 398.0,65.5 409.0,65.5" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<text x="413.5" y="65.0" fill="#191919">112비트</text>
+<text x="413.5" y="181.5" fill="#191919">80비트</text>
+<text x="413.5" y="264.7" fill="#191919">48비트</text>
+<line x1="68" x2="88" y1="440" y2="440" stroke="#257de0" stroke-width="2"/>
+<circle cx="78.0" cy="440.0" r="4.5" fill="#257de0" stroke="#fff" stroke-width="1.5"/>
+<text x="94" y="444" fill="#191919">48비트</text>
+<line x1="258" x2="278" y1="440" y2="440" stroke="#f47230" stroke-width="2" stroke-dasharray="6 4"/>
+<rect x="263.5" y="435.5" width="9.0" height="9.0" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="444" fill="#191919">80비트</text>
+<line x1="68" x2="88" y1="462" y2="462" stroke="#00b894" stroke-width="2" stroke-dasharray="2 3"/>
+<polygon points="78.0,456.5 72.5,466.5 83.5,466.5" fill="#00b894" stroke="#fff" stroke-width="1.5"/>
+<text x="94" y="466" fill="#191919">112비트</text>
+</svg>

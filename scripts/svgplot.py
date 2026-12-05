@@ -21,8 +21,10 @@ def _nice_ticks(lo, hi, n=6):
     step = min((m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw), default=10 * mag)
     start = math.floor(lo / step) * step
     ticks, t = [], start
-    while t <= hi + 1e-9 * step:
+    while True:
         ticks.append(round(t, 10))
+        if t >= hi - 1e-9 * step:
+            break
         t += step
     return ticks
 
@@ -33,7 +35,7 @@ def _fmt(v):
     if abs(v) >= 1e4 or abs(v) < 1e-3:
         e = int(math.floor(math.log10(abs(v))))
         m = v / 10 ** e
-        return f"10^{e}" if abs(m - 1) < 1e-9 else f"{m:g}e{e}"
+        return f"1e{e}" if abs(m - 1) < 1e-9 else f"{m:g}e{e}"
     return f"{v:g}"
 
 
@@ -56,7 +58,11 @@ def line_chart(path, series, title, xlabel, ylabel, logy=False, width=720, heigh
     extra_lines: [{"name", "points": [(x, y)], "style": 색 번호}] 점선으로 그리는 보조선(예: 이론값).
     logy=True면 y축을 10의 거듭제곱 눈금 로그 축으로 그린다."""
     extra_lines = extra_lines or []
-    L_, R_, T_, B_ = 78, 150, 48, 62
+    nleg = len(series) + len(extra_lines)
+    per_row = max(1, (width - 100) // 190)
+    leg_rows = (nleg + per_row - 1) // per_row
+    height += 22 * leg_rows
+    L_, R_, T_, B_ = 78, 110, 48, 62 + 22 * leg_rows
     pw, ph = width - L_ - R_, height - T_ - B_
     allp = [p for s in series + extra_lines for p in s["points"]]
     xs = [p[0] for p in allp]
@@ -96,7 +102,7 @@ def line_chart(path, series, title, xlabel, ylabel, logy=False, width=720, heigh
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{T_+ph}" y2="{T_+ph+4}" stroke="{MUTED}"/>')
         o.append(f'<text x="{x:.1f}" y="{T_+ph+18}" text-anchor="middle" fill="{MUTED}">{_fmt(t)}</text>')
     o.append(f'<line x1="{L_}" x2="{L_+pw}" y1="{T_+ph}" y2="{T_+ph}" stroke="{MUTED}"/>')
-    o.append(f'<text x="{L_+pw/2}" y="{height-18}" text-anchor="middle" fill="{TEXT}">{escape(xlabel)}</text>')
+    o.append(f'<text x="{L_+pw/2}" y="{T_+ph+40}" text-anchor="middle" fill="{TEXT}">{escape(xlabel)}</text>')
     o.append(f'<text transform="translate(18,{T_+ph/2}) rotate(-90)" text-anchor="middle" fill="{TEXT}">{escape(ylabel)}</text>')
 
     labels = []
@@ -116,30 +122,41 @@ def line_chart(path, series, title, xlabel, ylabel, logy=False, width=720, heigh
                 o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{fy(p[2]):.1f}" y2="{fy(p[3]):.1f}" stroke="{c}" stroke-width="1.5" opacity="0.6"/>')
         poly = " ".join(f"{fx(p[0]):.1f},{fy(p[1]):.1f}" for p in pts)
         dash = f' stroke-dasharray="{d}"' if d else ""
-        o.append(f'<polyline points="{poly}" fill="none" stroke="{c}" stroke-width="2"{dash}/>')
+        if s.get("line", True):
+            o.append(f'<polyline points="{poly}" fill="none" stroke="{c}" stroke-width="2"{dash}/>')
         for p in pts:
             o.append(_marker(m, fx(p[0]), fy(p[1]), c))
         labels.append([fy(pts[-1][1]), fx(pts[-1][0]), s["name"], c, m])
     # 직접 이름표: 겹치지 않게 세로로 밀어낸다
+    for lab in labels:
+        lab[0] = min(lab[0], T_ + ph - 12)   # x축 눈금과 겹치지 않게
     labels.sort()
     for j in range(1, len(labels)):
         if labels[j][0] - labels[j - 1][0] < 16:
             labels[j][0] = labels[j - 1][0] + 16
     for y, x, name, c, m in labels:
         o.append(f'<text x="{x+10:.1f}" y="{y+4:.1f}" fill="{TEXT}">{escape(name)}</text>')
-    # 범례(오른쪽 위)
-    ly = T_ + 4
+    # 범례(그림 아래, 가로로)
+    items = []
     for i, s in enumerate(series):
         k = s.get("style", i)
-        c, m = COLORS[k % len(COLORS)], MARKERS[k % len(MARKERS)]
-        o.append(_marker(m, L_ + pw + 24, ly, c))
-        o.append(f'<text x="{L_+pw+36}" y="{ly+4}" fill="{TEXT}">{escape(s["name"])}</text>')
-        ly += 20
+        items.append(("m", k, s["name"]))
     for s in extra_lines:
-        c = COLORS[s.get("style", 0) % len(COLORS)]
-        o.append(f'<line x1="{L_+pw+14}" x2="{L_+pw+34}" y1="{ly}" y2="{ly}" stroke="{c}" stroke-width="1.5" stroke-dasharray="3 4"/>')
-        o.append(f'<text x="{L_+pw+40}" y="{ly+4}" fill="{MUTED}">{escape(s["name"])}</text>')
-        ly += 20
+        items.append(("l", s.get("style", 0), s["name"]))
+    y0 = T_ + ph + 62
+    for j, (kind, k, name) in enumerate(items):
+        x = L_ + (j % per_row) * 190
+        y = y0 + (j // per_row) * 22
+        c = COLORS[k % len(COLORS)]
+        if kind == "m":
+            d = DASHES[k % len(DASHES)]
+            dash = f' stroke-dasharray="{d}"' if d else ""
+            o.append(f'<line x1="{x-10}" x2="{x+10}" y1="{y}" y2="{y}" stroke="{c}" stroke-width="2"{dash}/>')
+            o.append(_marker(MARKERS[k % len(MARKERS)], x, y, c))
+            o.append(f'<text x="{x+16}" y="{y+4}" fill="{TEXT}">{escape(name)}</text>')
+        else:
+            o.append(f'<line x1="{x-10}" x2="{x+10}" y1="{y}" y2="{y}" stroke="{c}" stroke-width="1.5" stroke-dasharray="3 4"/>')
+            o.append(f'<text x="{x+16}" y="{y+4}" fill="{MUTED}">{escape(name)}</text>')
     if note:
         o.append(f'<text x="{L_}" y="{T_-8}" fill="{MUTED}" font-size="11">{escape(note)}</text>')
     o.append("</svg>")
